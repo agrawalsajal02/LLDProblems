@@ -36,10 +36,10 @@ public class DeliverySystem {
 
     public static void main(String[] args) {
         DeliverySystem system = new DeliverySystem();
-        system.addDriver(1, 20.0); // $20/hr
+        system.addDriver(1, 20.7); // $20/hr
 
         LocalDateTime startTime = LocalDateTime.of(2026, 1, 1, 10, 0);
-        LocalDateTime endTime = startTime.plusHours(2);
+        LocalDateTime endTime = LocalDateTime.of(2026, 1, 1, 10, 7);
         system.addDelivery(101, 1, startTime, endTime);
 
         System.out.println("Cost for Delivery 101: $" + system.calculateDeliveryCost(101));

@@ -1,0 +1,82 @@
+sequenceDiagram
+    participant Demo as MemoryTemplateDemo
+    participant Q as Queue
+    participant T as Topic
+    participant TS1 as TopicSubscriber(order-service)
+    participant TS2 as TopicSubscriber(dashboard)
+    participant SW1 as SubscriberWorker(order-service)
+    participant SW2 as SubscriberWorker(dashboard)
+    participant S1 as SleepingSubscriber(order-service)
+    participant S2 as SleepingSubscriber(dashboard)
+
+    rect rgb(220, 235, 255)
+        Note over Demo,S2: SETUP PHASE
+        Demo->>Q: createTopic("orders")
+        Q-->>Demo: Topic(orders)
+        Demo->>Q: subscribe(orders, orderService)
+        Q->>T: addSubscriber(new TopicSubscriber(orderService))
+        Note over TS1: offset = 0
+        Demo->>Q: subscribe(orders, dashboard)
+        Q->>T: addSubscriber(new TopicSubscriber(dashboard))
+        Note over TS2: offset = 0
+    end
+
+    rect rgb(220, 255, 225)
+        Note over Demo,S2: PUBLISH — sendMessage("order-1-created")
+        Demo->>Q: sendMessage(msg1, orders)
+        Q->>T: addMessage(msg1) [synchronized]
+        Q-)T: new Thread("publisher-orders").start()
+        T->>T: publish() — iterate subscribers
+        T->>SW1: computeIfAbsent → new SubscriberWorker(T, TS1)
+        Note over SW1: Thread("subscriber-worker-order-service").start()
+        T->>SW1: wakeUpIfNeeded() → synchronized notify(TS1)
+        T->>SW2: computeIfAbsent → new SubscriberWorker(T, TS2)
+        Note over SW2: Thread("subscriber-worker-dashboard").start()
+        T->>SW2: wakeUpIfNeeded() → synchronized notify(TS2)
+    end
+
+    rect rgb(255, 245, 210)
+        Note over SW1,S1: WORKER LOOP — order-service thread
+        activate SW1
+        SW1->>TS1: synchronized: getOffset() → 0
+        SW1->>T: getMessageAt(0) [synchronized]
+        T-->>SW1: msg1
+        SW1->>S1: consume(msg1) [sleep 300ms]
+        S1-->>SW1: done
+        SW1->>TS1: CAS offset 0→1
+        SW1->>TS1: synchronized: offset(1) >= messageCount(1)
+        Note over SW1: wait() on TS1 monitor — sleeping
+        deactivate SW1
+    end
+
+    rect rgb(255, 245, 210)
+        Note over SW2,S2: WORKER LOOP — dashboard thread (parallel)
+        activate SW2
+        SW2->>TS2: synchronized: getOffset() → 0
+        SW2->>T: getMessageAt(0) [synchronized]
+        T-->>SW2: msg1
+        SW2->>S2: consume(msg1) [sleep 100ms]
+        S2-->>SW2: done
+        SW2->>TS2: CAS offset 0→1
+        SW2->>TS2: synchronized: offset(1) >= messageCount(1)
+        Note over SW2: wait() on TS2 monitor — sleeping
+        deactivate SW2
+    end
+
+    rect rgb(255, 220, 220)
+        Note over Demo,SW2: RESET OFFSET — dashboard replays from 0
+        Demo->>Q: resetOffset(orders, dashboard, 0)
+        Q->>T: getSubscriberListSnapshot()
+        T-->>Q: [TS1, TS2]
+        Q->>TS2: getOffset().set(0)
+        Q->>T: startSubscriberWorker(TS2)
+        T->>SW2: wakeUpIfNeeded() → synchronized notify(TS2)
+        activate SW2
+        SW2->>TS2: synchronized: getOffset() → 0
+        SW2->>T: getMessageAt(0) [synchronized]
+        T-->>SW2: msg1
+        SW2->>S2: consume(msg1) [replay, sleep 100ms]
+        S2-->>SW2: done
+        SW2->>TS2: CAS offset 0→1
+        deactivate SW2
+    end

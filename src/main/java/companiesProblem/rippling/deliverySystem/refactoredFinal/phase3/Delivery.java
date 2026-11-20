@@ -34,6 +34,10 @@ public class Delivery {
         }
     }
 
+    public boolean hasUnsettledTime() {
+        return settledUpToTime.isBefore(endTime);
+    }
+
     private LocalDateTime min(LocalDateTime first, LocalDateTime second) {
         return first.isBefore(second) ? first : second;
     }

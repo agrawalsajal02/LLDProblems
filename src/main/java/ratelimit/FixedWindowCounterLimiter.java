@@ -16,6 +16,8 @@ public final class FixedWindowCounterLimiter implements Limiter {
 
     @Override
     public RateLimitResult allow(String key) {
+        //now % windowMs = current window ke andar tum kitne ms aage badh chuke ho — yaani window ke start se ab tak ka offset.
+        //Phir now - (offset) karke tum us offset ko hata dete ho, aur seedha window ke shuruaat pe pahunch jaate ho.
         long now = System.currentTimeMillis();
         long windowStart = now - (now % windowMs);
 
@@ -30,6 +32,7 @@ public final class FixedWindowCounterLimiter implements Limiter {
             return new RateLimitResult(true, maxRequests - state.count, null);
         }
 
+        //state.windowStart + windowMs = current window kab khatam hoga
         long retryAfterMs = (state.windowStart + windowMs) - now;
         return new RateLimitResult(false, 0, retryAfterMs);
     }

@@ -37,6 +37,26 @@ public final class SlidingWindowLogLimiter implements Limiter {
         return new RateLimitResult(false, 0, retryAfterMs);
     }
 
+    /**
+     * Returns how many more requests the key can make in the current window,
+     * without recording a new request.
+     */
+    public int getRemainingRequests(String key) {
+        RequestLog log = logs.get(key);
+        if (log == null) {
+            return maxRequests;
+        }
+
+        long cutoff = System.currentTimeMillis() - windowMs;
+        int activeRequests = 0;
+        for (long timestamp : log.timestamps) {
+            if (timestamp >= cutoff) {
+                activeRequests++;
+            }
+        }
+        return Math.max(0, maxRequests - activeRequests);
+    }
+
     private RequestLog getOrCreateLog(String key) {
         RequestLog log = logs.get(key);
         if (log == null) {

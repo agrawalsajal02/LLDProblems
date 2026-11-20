@@ -61,21 +61,22 @@ public final class Topic {
 
     public void startSubscriberWorker(TopicSubscriber topicSubscriber) {
         String subscriberId = topicSubscriber.getSubscriber().getId();
-
-     // lazy li creating subscriber worker if already not there
+         // lazy li creating subscriber worker if already not there
         subscriberWorkers.computeIfAbsent(subscriberId, ignored -> {
             // Intuition: ek subscriber ka ek worker rakho, us subscriber ka order naturally maintain hota hai.
 
             // onle one thread just to process things sequencially , same subscriber ke messages ordered consume hon
             SubscriberWorker worker = new SubscriberWorker(this, topicSubscriber);
             Thread thread = new Thread(worker, "subscriber-worker-" + subscriberId);
+
+            //Maine setDaemon(true) lagaya hai kyunki yeh worker ek infinite loop hai — agar daemon na hota toh JVM kabhi terminate nahi hoti.
+            // But main jaanta hoon iska ek risk hai — agar main thread jaldi exit ho jaaye toh pending messages consume nahi honge.
+            // Production mein main ya toh non-daemon
+            // thread rakhunga with a graceful shutdown mechanism, ya CountDownLatch use karunga taaki saare messages process ho jayein pehle exit se.
             thread.setDaemon(true);
             thread.start();
             return worker;
         });
-
-
-
         // wake up the worker that slept
         subscriberWorkers.get(subscriberId).wakeUpIfNeeded();
     }

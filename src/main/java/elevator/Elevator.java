@@ -71,14 +71,13 @@ public class Elevator {
                 direction = Direction.IDLE;
                 return;
             }
-            if (!hasRequestsAhead(direction)) {
-                direction = (direction == Direction.UP) ? Direction.DOWN : Direction.UP;
-            }
             return;
         }
 
         // Agar current direction me aage koi request nahi hai
         // → direction reverse karo aur return.
+
+        //"Kya mujhe is direction mein aur aage jaana chahiye, ya reverse karun?"
         if (!hasRequestsAhead(direction)) {
             direction = (direction == Direction.UP) ? Direction.DOWN : Direction.UP;
             return;

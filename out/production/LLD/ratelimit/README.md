@@ -1,5 +1,12 @@
 # Rate Limiter
 
+### Questions asked in microsoft
+1. How to add these static configs to the RL library
+2. How to update these values to RL library
+3. How to support this functionality like max 100 req per day and max 10 req per hour
+4. adding params in map as requ is not the right practive
+
+
 ## Problem
 In-memory API gateway rate limiter build karna hai.
 
