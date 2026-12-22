@@ -7,6 +7,7 @@ import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /**
+ * TreeSet + eager deletion. See HeapTTLCache for the heap + lazy deletion version.
  * Invariant: entriesByKey and entriesByExpiry always hold exactly the same entries.
  * After purgeExpired(now), both hold only live entries, so size is just map.size().
  */
@@ -39,6 +40,8 @@ public final class TTLCache implements Cache {
 
         CacheEntry entry = new CacheEntry(key, value, (long) now + ttl);
         CacheEntry old = entriesByKey.put(key, entry);
+        // Remove before add: if both have the same expiry, the set sees them as equal,
+        // so add would be ignored and remove would then drop the key's only node.
         if (old != null) {
             entriesByExpiry.remove(old);
         }
@@ -74,6 +77,11 @@ public final class TTLCache implements Cache {
         purgeExpired(now);
         CacheEntry entry = entriesByKey.get(key);
         return entry == null ? MISS : (int) (entry.expiry - now);
+    }
+
+    /** Always equal to the number of live keys. Only for the space comparison. */
+    int expiryNodeCount() {
+        return entriesByExpiry.size();
     }
 
     private void purgeExpired(int now) {

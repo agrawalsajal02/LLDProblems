@@ -20,24 +20,27 @@ Key absent hai jab `now >= expiry`.
 | Approach | put / remove | size | Problem |
 |---|---|---|---|
 | Sirf HashMap, lazy check | O(1) | O(n) | untouched keys leak hoti hain |
-| HashMap + min-heap | O(log n) | O(1) amortized | overwrite pe purani entry heap mein padi rehti hai |
-| **HashMap + TreeSet (expiry)** | O(log n) | O(1) amortized | thoda bada constant factor |
+| HashMap + min-heap (`HeapTTLCache`) | put O(log n), remove O(1) | O(1) amortized | overwrite pe purani entry heap mein padi rehti hai |
+| **HashMap + TreeSet (`TTLCache`)** | O(log n) | O(1) amortized | thoda bada constant factor |
 
 TreeSet isliye: overwrite/remove pe purani entry turant delete ho jaati hai. Stale entry ka koi case hi nahi, aur memory = live entries + jo last call ke baad expire hui.
+
+Dono approaches ka code hai. Poora comparison aur kab kya use karein: [HEAP_VS_TREESET_README.md](HEAP_VS_TREESET_README.md)
 
 ## Step 3: Classes
 - `Cache` -> interface (4 methods)
 - `CacheEntry` -> immutable `key, value, expiry`
-- `TTLCache` -> implementation
-- `Main` -> dono examples + same-expiry edge case
+- `TTLCache` -> TreeSet implementation (follow-ups isi pe bane hain)
+- `HeapTTLCache` -> heap implementation
+- `Main` -> dono implementations pe same checks + space comparison
 
-## Step 4: Core idea
+## Step 4: Core idea (TreeSet version)
 Har method pehle `purgeExpired(now)` call karta hai: TreeSet ke front se due entries nikaalo, map se bhi hatao.
 Uske baad map mein sirf live keys hain, isliye `size = map.size()`.
 
 `Pehle kachra saaf, phir kaam`
 
-## Complexity
+## Complexity (TreeSet version)
 Har entry ek baar add aur ek baar delete hoti hai, isliye purge amortized O(log n) hai.
 - `put`, `remove`: O(log n)
 - `get`, `size`: O(1) + purge
